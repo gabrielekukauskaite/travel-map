@@ -9,6 +9,7 @@ const firebaseConfig = {
   apiKey: "AIzaSyCN7PwghGjnXnnvRANh6bbT_x5ZahCXM9Q",
   authDomain: "travel-map-1b5c5.firebaseapp.com",
   projectId: "travel-map-1b5c5",
+  appId: "1:420603960759:web:09000835bb5a287deddc32",
 };
 
 const app = initializeApp(firebaseConfig);
