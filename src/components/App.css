@@ -50,6 +50,22 @@ figure {
     var(--gold-dark);
 }
 
+/* Slimmer frame on phones, leaving more room for the map */
+@media (width < 40rem) {
+  .outerBevel,
+  .innerBevel {
+    border-width: 2px;
+  }
+
+  .flatSurface {
+    border-width: 4px;
+  }
+
+  .map {
+    border-width: 1px;
+  }
+}
+
 /* Custom amber shades for book pages */
 .bg-amber-75 {
   background-color: var(--amber-75);
