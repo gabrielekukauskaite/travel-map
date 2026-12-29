@@ -10,11 +10,7 @@ import {
 } from "../utils/mapLayers";
 import { addSource } from "../utils/mapSource";
 import { mapboxgl } from "../map/mapbox";
-import {
-  addAtlasLabels,
-  createAtlasBasemapConfig,
-  getWorldZoom,
-} from "../map/atlasTheme";
+import { getWorldZoom, WORLD_CENTER } from "../map/worldView";
 import {
   createHoverPopupController,
   type PopupStartPosition,
@@ -24,7 +20,7 @@ import { useLongPress } from "@uidotdev/usehooks";
 import { createThrottledThumbnailUpdater } from "./createThrottledThumbnailUpdater";
 
 const MAPBOX_CUSTOM_STYLE =
-  "mapbox://styles/gabrielek/cmkmplewn001d01r122doa7s3";
+  "mapbox://styles/gabrielek/c95depi57de28bnrgl3ub5rp4";
 
 type Params = {
   mapContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -124,9 +120,7 @@ export function usePhotosMap({
     const map = new mapboxgl.Map({
       container,
       style: MAPBOX_CUSTOM_STYLE,
-      config: { basemap: createAtlasBasemapConfig() },
-      projection: "mercator",
-      center: [10, 23],
+      center: WORLD_CENTER,
       zoom: worldZoom,
       minZoom: worldZoom,
     });
@@ -145,8 +139,6 @@ export function usePhotosMap({
 
     const onLoad = async () => {
       (window as any).mapInstance = map;
-
-      addAtlasLabels(map);
 
       const markerData = await getPhotos();
       const geoJson = createGeoJson(markerData);
