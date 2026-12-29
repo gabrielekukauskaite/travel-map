@@ -1,9 +1,12 @@
 import PhotoNavigationControls from "./PhotoNavigationControls";
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useRef, useState, type TouchEvent } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Photo } from "../types/photo";
-import { isMobile } from "react-device-detect";
-import PostcardFrame from "./photoCard/PostcardFrame";
+import Postcard from "./photoCard/Postcard";
+
+const SWIPE_DISTANCE = 50;
+
+type Direction = "prev" | "next";
 
 interface ExpandedPhotoViewProps {
   photo: Photo;
@@ -13,6 +16,18 @@ interface ExpandedPhotoViewProps {
   onClose: () => void;
   onIndexChange?: (index: number) => void;
 }
+
+const slideVariants = {
+  enter: (direction: Direction | null) => ({
+    x: direction === "prev" ? -100 : direction === "next" ? 100 : 0,
+    opacity: direction ? 0 : 1,
+  }),
+  center: { x: 0, opacity: 1 },
+  exit: (direction: Direction | null) => ({
+    x: direction === "prev" ? 100 : direction === "next" ? -100 : 0,
+    opacity: 0,
+  }),
+};
 
 const ExpandedPhotoView = ({
   photo,
@@ -26,36 +41,49 @@ const ExpandedPhotoView = ({
   const clampedIndex = Math.max(0, Math.min(currentIndex, slides.length - 1));
   const currentPhoto = slides[clampedIndex] ?? photo;
 
-  const [displayedPhoto, setDisplayedPhoto] = useState<Photo>(currentPhoto);
-  const [direction, setDirection] = useState<"prev" | "next" | null>(null);
-  const [imageLoaded, setImageLoaded] = useState(true);
-  const isInitialMount = useRef(true);
+  const [direction, setDirection] = useState<Direction | null>(null);
+  const [flipped, setFlipped] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const handleFlip = () => setFlipped((value) => !value);
+
+  const handleNavigate = (dir: Direction) => {
+    const newIndex = dir === "prev" ? clampedIndex - 1 : clampedIndex + 1;
+    if (!onIndexChange || newIndex < 0 || newIndex >= slides.length) return;
+    setDirection(dir);
+    setFlipped(false);
+    onIndexChange(newIndex);
+  };
+
+  // Take focus from the map, which would otherwise pan with the arrow keys
+  useEffect(() => dialogRef.current?.focus(), []);
 
   useEffect(() => {
-    if (isInitialMount.current) {
-      isInitialMount.current = false;
-      return;
-    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+      if (e.key === "ArrowLeft") handleNavigate("prev");
+      if (e.key === "ArrowRight") handleNavigate("next");
+    };
 
-    if (displayedPhoto.url === currentPhoto.url) return;
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  });
 
-    // Immediately update the displayed photo to trigger the slide animation,
-    // then check if the image is already cached or needs loading.
-    setDisplayedPhoto(currentPhoto);
+  const handleTouchStart = (e: TouchEvent) => {
+    const { clientX: x, clientY: y } = e.touches[0];
+    touchStartRef.current = { x, y };
+  };
 
-    const img = new Image();
-    img.src = currentPhoto.url;
-    // img.complete is true if the image is already cached by the browser
-    setImageLoaded(img.complete);
-  }, [currentPhoto, displayedPhoto.url]);
+  const handleTouchEnd = (e: TouchEvent) => {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
 
-  const handleNavigate = (dir: "prev" | "next") => {
-    if (!onIndexChange) return;
-    setDirection(dir);
-    const newIndex = dir === "prev" ? clampedIndex - 1 : clampedIndex + 1;
-    if (newIndex >= 0 && newIndex < slides.length) {
-      onIndexChange(newIndex);
-    }
+    const dx = e.changedTouches[0].clientX - start.x;
+    const dy = e.changedTouches[0].clientY - start.y;
+    if (Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy)) return;
+    handleNavigate(dx > 0 ? "prev" : "next");
   };
 
   // Calculate initial position offset from center
@@ -66,26 +94,17 @@ const ExpandedPhotoView = ({
       }
     : { x: 0, y: 0 };
 
-  // Slide animation variants
-  const slideVariants = {
-    enter: (direction: "prev" | "next" | null) => ({
-      x: direction === "prev" ? -100 : direction === "next" ? 100 : 0,
-      opacity: 0,
-    }),
-    center: {
-      x: 0,
-      opacity: 1,
-    },
-    exit: (direction: "prev" | "next" | null) => ({
-      x: direction === "prev" ? 100 : direction === "next" ? -100 : 0,
-      opacity: 0,
-    }),
-  };
-
   return (
-    <>
+    <div
+      ref={dialogRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label={currentPhoto.title || "Photo"}
+      tabIndex={-1}
+      className="outline-none"
+    >
       <motion.div
-        className="fixed inset-0 z-[100] bg-black/50"
+        className="fixed inset-0 z-[100] bg-[var(--brown-dark)]/70"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -94,7 +113,7 @@ const ExpandedPhotoView = ({
       />
 
       <motion.div
-        className="fixed z-[101] pointer-events-none top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2"
+        className="fixed z-[101] top-[calc(50%-30px)] left-1/2 -translate-x-1/2 -translate-y-1/2"
         initial={{
           x: initialPos.x,
           y: initialPos.y,
@@ -104,10 +123,12 @@ const ExpandedPhotoView = ({
         animate={{ x: 0, y: 0, scale: 1, opacity: 1 }}
         exit={{ scale: 0.95, opacity: 0 }}
         transition={{ duration: 0.3, ease: "easeOut" }}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
       >
         <AnimatePresence mode="wait" custom={direction}>
           <motion.div
-            key={displayedPhoto.id}
+            key={currentPhoto.id}
             custom={direction}
             variants={slideVariants}
             initial="enter"
@@ -115,45 +136,44 @@ const ExpandedPhotoView = ({
             exit="exit"
             transition={{ duration: 0.25, ease: "easeInOut" }}
           >
-            {/* Single postcard containing photo and info */}
-            <PostcardFrame>
-              <div className="relative">
-                <img
-                  src={displayedPhoto.url}
-                  alt={displayedPhoto.title || "Photo"}
-                  width={displayedPhoto.orientation === "portrait" ? 500 : 750}
-                  height={displayedPhoto.orientation === "portrait" ? 750 : 500}
-                  className="block select-none border-2 border-[var(--brown-medium)] max-w-[80vw] max-h-[80vh] sm:max-w-[min(70vw,750px)] sm:max-h-[min(70vh,750px)]"
-                  style={{ visibility: imageLoaded ? "visible" : "hidden" }}
-                  onClick={isMobile ? undefined : onClose}
-                  onContextMenu={(e) => e.preventDefault()}
-                  onLoad={() => setImageLoaded(true)}
-                  onError={() => setImageLoaded(true)}
-                  draggable={false}
-                />
-                {!imageLoaded && (
-                  <div className="absolute inset-0 bg-[var(--parchment-light)] flex items-center justify-center">
-                    <div className="w-8 h-8 border-4 border-[var(--brown-medium)] border-t-transparent rounded-full animate-spin" />
-                  </div>
-                )}
-              </div>
-              {/* <PhotoStamp
-                title={displayedPhoto.title}
-                date={displayedPhoto.date}
-              /> */}
-            </PostcardFrame>
+            <Postcard
+              photo={currentPhoto}
+              flipped={flipped}
+              onFlip={handleFlip}
+            />
           </motion.div>
         </AnimatePresence>
       </motion.div>
 
-      {slides.length > 1 && (
-        <PhotoNavigationControls
-          currentIndex={clampedIndex}
-          totalCount={slides.length}
-          onNavigate={handleNavigate}
-        />
-      )}
-    </>
+      <motion.button
+        className="fixed top-4 right-4 z-[102] w-11 h-11 rounded-md flex items-center justify-center cursor-pointer shadow-lg text-[var(--brown-dark)] bg-[var(--parchment-light)] hover:bg-[var(--parchment-dark)]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        aria-label="Close"
+      >
+        <svg
+          viewBox="0 0 20 20"
+          className="w-5 h-5"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          aria-hidden="true"
+        >
+          <path d="M4 4l12 12M16 4L4 16" />
+        </svg>
+      </motion.button>
+
+      <PhotoNavigationControls
+        currentIndex={clampedIndex}
+        totalCount={slides.length}
+        flipped={flipped}
+        onNavigate={handleNavigate}
+        onFlip={handleFlip}
+      />
+    </div>
   );
 };
 

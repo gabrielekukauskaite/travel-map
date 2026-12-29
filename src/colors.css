@@ -43,6 +43,12 @@
   --blue-medium: #a8c5dd;
   --blue-dark: #7a9fb8;
 
+  /* Postcards */
+  --airmail-red: #a84448;
+  --airmail-red-dark: #8f373b;
+  --airmail-blue: #547aa5;
+  --pen: #2c4468;
+
   /* Grays/Blacks/Whites */
   --black: black;
   --white: white;

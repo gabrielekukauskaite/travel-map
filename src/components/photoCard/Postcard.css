@@ -1,0 +1,250 @@
+.postcard {
+  position: relative;
+  perspective: 2200px;
+  cursor: pointer;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.postcard-turner {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.7s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.postcard.is-flipped .postcard-turner {
+  transform: rotateY(180deg);
+}
+
+.postcard-face {
+  position: absolute;
+  inset: 0;
+  padding: var(--edge);
+  border-radius: 3px;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--airmail-red) 0 15px,
+    var(--airmail-blue) 15px 30px,
+    var(--parchment-dark) 30px 45px
+  );
+  box-shadow: 0 18px 50px var(--shadow-darker);
+}
+
+.postcard-back {
+  transform: rotateY(180deg);
+}
+
+.postcard-paper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--parchment-light);
+}
+
+.postcard-front .postcard-paper {
+  padding: var(--mat);
+}
+
+.postcard-front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* Back: large landscape cards have the message on the left, address on the right */
+.postcard-back .postcard-paper {
+  display: grid;
+  grid-template: 1fr / 1.3fr 1fr;
+  column-gap: var(--pad);
+  padding: var(--pad);
+}
+
+.postcard-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  font-family: "Caveat", cursive;
+  color: var(--pen);
+}
+
+.postcard-title {
+  font-size: 1.3em;
+  font-weight: 600;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.postcard-note {
+  line-height: 1.18;
+}
+
+.postcard-title + .postcard-note {
+  margin-top: 0.55em;
+}
+
+.postcard-greeting {
+  font-family: "EB Garamond", serif;
+  font-size: 0.95em;
+  font-style: italic;
+  color: var(--brown-medium);
+}
+
+.postcard-greeting strong {
+  display: block;
+  font-size: 2.1em;
+  font-style: normal;
+  font-weight: 500;
+  font-variant: small-caps;
+  line-height: 0.98;
+  color: var(--brown-dark);
+}
+
+.postcard-side {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding-left: var(--pad);
+  border-left: 1.5px solid var(--gold-border-light);
+}
+
+.postcard-line {
+  padding: 9px 0 5px;
+  border-bottom: 1.5px solid var(--gold-border-light);
+  font-size: clamp(18px, 1.6vw, 22px);
+  line-height: 1.2;
+  color: var(--brown-dark);
+}
+
+.postcard-stamp {
+  --perforated:
+    linear-gradient(#000 0 0) center / calc(100% - 12px) calc(100% - 12px)
+      no-repeat,
+    radial-gradient(circle 4px, #0000 96%, #000) -6px -6px / 12px 12px;
+
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: var(--stamp);
+  height: calc(var(--stamp) * 1.22);
+  padding: 9px;
+  background: var(--page-3);
+  transform: rotate(1.5deg);
+  -webkit-mask: var(--perforated);
+  mask: var(--perforated);
+}
+
+.postcard-stamp img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.postcard-postmark {
+  position: absolute;
+  top: calc(var(--stamp) * 0.3);
+  right: calc(var(--stamp) * 0.55);
+  width: calc(var(--stamp) * 1.9);
+  color: var(--airmail-red);
+  opacity: 0.85;
+  transform: rotate(-8deg);
+  mix-blend-mode: multiply;
+}
+
+.postcard-stamp-gap {
+  display: none;
+}
+
+/* Back: portrait cards stack everything in one column */
+.postcard.is-tall .postcard-back .postcard-paper {
+  grid-template: auto 1fr auto / 1fr;
+}
+
+.postcard.is-tall .postcard-side,
+.postcard.is-compact .postcard-side {
+  display: contents;
+}
+
+.postcard.is-tall .postcard-stamps {
+  position: relative;
+  grid-row: 1;
+  height: calc(var(--stamp) * 1.22);
+}
+
+.postcard.is-tall .postcard-words {
+  grid-row: 2;
+  margin: calc(var(--pad) * 0.7) 0;
+}
+
+.postcard.is-tall .postcard-lines {
+  grid-row: 3;
+}
+
+/* Back: small landscape cards wrap the words around a smaller stamp */
+.postcard.is-compact .postcard-back .postcard-paper {
+  grid-template: 1fr auto / 1fr;
+  row-gap: 6px;
+}
+
+.postcard.is-compact .postcard-stamps {
+  position: absolute;
+  top: var(--pad);
+  right: var(--pad);
+  width: var(--stamp);
+}
+
+.postcard.is-compact .postcard-stamp {
+  padding: 6px;
+}
+
+/* Its lettering would be too small to read */
+.postcard.is-compact .postcard-postmark {
+  display: none;
+}
+
+.postcard.is-compact .postcard-words {
+  display: block;
+}
+
+.postcard.is-compact .postcard-stamp-gap {
+  display: block;
+  float: right;
+  width: calc(var(--stamp) + 10px);
+  height: calc(var(--stamp) * 1.22 + 4px);
+}
+
+.postcard.is-compact .postcard-title {
+  text-wrap: wrap;
+}
+
+.postcard.is-compact .postcard-note {
+  margin-top: 0.25em;
+  line-height: 1.08;
+}
+
+.postcard.is-compact .postcard-lines {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1.5px solid var(--gold-border-light);
+}
+
+.postcard.is-compact .postcard-line {
+  padding: 0 0 3px;
+  border: 0;
+  font-size: 16px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .postcard-turner {
+    transition: none;
+  }
+}
